@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>گیم مستر — مینی‌اپ</title>
+<style>
+  :root{
+    --bg:#0f1226; --card:#1a1f3d; --card2:#232a52; --ink:#f2f3ff;
+    --muted:#9aa2c9; --accent:#7c5cff; --accent2:#22d3a7; --gold:#fbbf24;
+    --danger:#f87171; --radius:16px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0; font-family:Tahoma,"Segoe UI",sans-serif;}
+  body{background:var(--bg); color:var(--ink); min-height:100vh; padding:16px 12px 40px;}
+  .wrap{max-width:420px; margin:0 auto;}
+  header{text-align:center; padding:18px 0 10px;}
+  header h1{font-size:24px; letter-spacing:.5px;}
+  header p{color:var(--muted); font-size:13px; margin-top:6px;}
+  .menu{display:grid; gap:10px; margin-top:14px;}
+  .btn{width:100%; border:0; border-radius:var(--radius); padding:16px; font-size:16px;
+       color:var(--ink); background:var(--card); cursor:pointer; text-align:right;
+       display:flex; align-items:center; gap:12px; transition:transform .1s;}
+  .btn:active{transform:scale(.97);}
+  .btn .ic{font-size:22px;}
+  .btn.primary{background:linear-gradient(135deg,var(--accent),#5b3df0);}
+  .panel{display:none; background:var(--card); border-radius:var(--radius); padding:18px; margin-top:14px;}
+  .panel h2{font-size:18px; margin-bottom:12px;}
+  .back{background:var(--card2); border:0; color:var(--muted); border-radius:10px;
+        padding:10px 14px; font-size:14px; cursor:pointer; margin-bottom:12px;}
+  .stat{display:flex; justify-content:space-between; background:var(--card2);
+        border-radius:12px; padding:12px 14px; margin-top:8px; font-size:15px;}
+  .stat b{color:var(--gold);}
+  .msg{margin-top:12px; font-size:15px; min-height:24px; color:var(--accent2);}
+  input[type=number]{width:100%; padding:14px; border-radius:12px; border:1px solid #3a4180;
+        background:var(--card2); color:var(--ink); font-size:18px; text-align:center; margin:10px 0;}
+  .row{display:flex; gap:10px; margin-top:10px;}
+  .row .btn{justify-content:center; text-align:center;}
+  .small{font-size:14px;}
+  /* memory game */
+  .grid{display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:12px;}
+  .card{aspect-ratio:1; border-radius:12px; background:var(--card2); border:0;
+        font-size:24px; color:transparent; cursor:pointer; transition:all .15s;}
+  .card.open{background:var(--accent); color:#fff; cursor:default;}
+  .card.done{background:var(--accent2); color:#fff; cursor:default;}
+  /* rps */
+  .rpsbtn{flex:1; font-size:30px; padding:18px 0; background:var(--card2);
+          border:1px solid #3a4180; border-radius:14px; cursor:pointer;}
+  /* reaction */
+  .zone{height:180px; border-radius:14px; background:var(--card2); display:flex;
+        align-items:center; justify-content:center; text-align:center; font-size:16px;
+        cursor:pointer; margin-top:12px; padding:10px; user-select:none;}
+  .zone.wait{background:#3a2b2b;}
+  .zone.go{background:#1f4a3d;}
+  .hidden{display:none !important;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🎮 گیم مستر</h1>
+    <p>مینی‌اپ — چهار بازی در یک جا</p>
+  </header>
+
+  <div class="menu" id="menu">
+    <button class="btn primary" onclick="show('guess')"><span class="ic">🔢</span> حدس عدد</button>
+    <button class="btn" onclick="show('memory')"><span class="ic">🃏</span> بازی حافظه</button>
+    <button class="btn" onclick="show('rps')"><span class="ic">✊</span> سنگ کاغذ قیچی</button>
+    <button class="btn" onclick="show('react')"><span class="ic">⚡</span> تست سرعت</button>
+  </div>
+
+  <!-- حدس عدد -->
+  <div class="panel" id="p-guess">
+    <button class="back" onclick="back()">→ بازگشت</button>
+    <h2>🔢 حدس عدد</h2>
+    <p class="small">عددی بین ۱ تا ۱۰۰ انتخاب کرده‌ام. حدس بزن!</p>
+    <input type="number" id="g-in" min="1" max="100" placeholder="عدد را بنویس">
+    <div class="row"><button class="btn primary" onclick="guess()">حدس بزن</button></div>
+    <div class="msg" id="g-msg"></div>
+  </div>
+
+  <!-- حافظه -->
+  <div class="panel" id="p-memory">
+    <button class="back" onclick="back()">→ بازگشت</button>
+    <h2>🃏 بازی حافظه</h2>
+    <p class="small">جفت‌های یکسان را پیدا کن. حرکت‌ها: <b id="m-moves">۰</b></p>
+    <div class="grid" id="m-grid"></div>
+    <div class="msg" id="m-msg"></div>
+  </div>
+
+  <!-- سنگ کاغذ قیچی -->
+  <div class="panel" id="p-rps">
+    <button class="back" onclick="back()">→ بازگشت</button>
+    <h2>✊ سنگ کاغذ قیچی</h2>
+    <div class="row">
+      <button class="rpsbtn" onclick="rps(0)">🪨</button>
+      <button class="rpsbtn" onclick="rps(1)">📄</button>
+      <button class="rpsbtn" onclick="rps(2)">✂️</button>
+    </div>
+    <div class="msg" id="r-msg"></div>
+  </div>
+
+  <!-- تست سرعت -->
+  <div class="panel" id="p-react">
+    <button class="back" onclick="back()">→ بازگشت</button>
+    <h2>⚡ تست سرعت</h2>
+    <p class="small">صبر کن سبز شود، بعد سریع بزن!</p>
+    <div class="zone" id="z" onclick="zoneTap()">برای شروع لمس کن</div>
+    <div class="msg" id="z-msg"></div>
+  </div>
+</div>
+
+<script>
+try{ if(window.Telegram && Telegram.WebApp){ Telegram.WebApp.ready(); Telegram.WebApp.expand(); } }catch(e){}
+
+function fa(n){ return String(n).replace(/\d/g, d=>"۰۱۲۳۴۵۶۷۸۹"[d]); }
+function show(id){
+  document.getElementById("menu").classList.add("hidden");
+  document.querySelectorAll(".panel").forEach(p=>p.classList.remove("hidden"));
+  document.querySelectorAll(".panel").forEach(p=>p.style.display="none");
+  document.getElementById("p-"+id).style.display="block";
+}
+function back(){
+  document.querySelectorAll(".panel").forEach(p=>p.style.display="none");
+  document.getElementById("menu").classList.remove("hidden");
+}
+
+/* ---- حدس عدد ---- */
+var gTarget = 1+Math.floor(Math.random()*100), gTries = 0;
+function guess(){
+  var v = parseInt(document.getElementById("g-in").value,10);
+  var m = document.getElementById("g-msg");
+  if(!(v>=1 && v<=100)){ m.textContent="عددی بین ۱ تا ۱۰۰ بنویس 🙂"; return; }
+  gTries++;
+  if(v < gTarget) m.textContent="برو بالاتر ⬆️";
+  else if(v > gTarget) m.textContent="بیا پایین‌تر ⬇️";
+  else { m.textContent="درست بود! 🎉 عدد "+fa(gTarget)+" بود، در "+fa(gTries)+" حدس."; gTarget=1+Math.floor(Math.random()*100); gTries=0; }
+}
+
+/* ---- حافظه ---- */
+var mIcons = ["🎮","⚽","🚀","🐼","🎲","🎯","🍕","🎵"];
+var mFirst=null, mLock=false, mMoves=0, mDone=0;
+function newMemory(){
+  var deck = mIcons.concat(mIcons).sort(function(){return Math.random()-.5;});
+  var g = document.getElementById("m-grid"); g.innerHTML="";
+  mFirst=null; mLock=false; mMoves=0; mDone=0;
+  document.getElementById("m-moves").textContent="۰";
+  document.getElementById("m-msg").textContent="";
+  deck.forEach(function(ic){
+    var b=document.createElement("button"); b.className="card"; b.dataset.ic=ic; b.textContent=ic;
+    b.onclick=function(){ flip(b); }; g.appendChild(b);
+  });
+}
+function flip(b){
+  if(mLock || b.classList.contains("open") || b.classList.contains("done")) return;
+  b.classList.add("open");
+  if(!mFirst){ mFirst=b; return; }
+  mMoves++; document.getElementById("m-moves").textContent=fa(mMoves);
+  if(mFirst.dataset.ic === b.dataset.ic){
+    mFirst.classList.add("done"); b.classList.add("done"); mFirst.classList.remove("open");
+    b.classList.remove("open"); mFirst=null; mDone++;
+    if(mDone===mIcons.length) document.getElementById("m-msg").textContent="تمام شد! 🎉 با "+fa(mMoves)+" حرکت";
+  } else {
+    mLock=true; var a=mFirst;
+    setTimeout(function(){ a.classList.remove("open"); b.classList.remove("open"); mFirst=null; mLock=false; },700);
+  }
+}
+newMemory();
+
+/* ---- سنگ کاغذ قیچی ---- */
+var rNames=["🪨 سنگ","📄 کاغذ","✂️ قیچی"];
+function rps(p){
+  var b=Math.floor(Math.random()*3), m=document.getElementById("r-msg");
+  if(p===b) m.textContent="تو "+rNames[p]+" / من "+rNames[b]+" — مساوی 🤝";
+  else if((p-b+3)%3===1) m.textContent="تو "+rNames[p]+" / من "+rNames[b]+" — بردی! 🎉";
+  else m.textContent="تو "+rNames[p]+" / من "+rNames[b]+" — باختی 😅";
+}
+
+/* ---- تست سرعت ---- */
+var zState="idle", zT=0;
+var z=document.getElementById("z"), zm=document.getElementById("z-msg");
+function zoneTap(){
+  if(zState==="idle"){ zState="wait"; z.className="zone wait"; z.textContent="صبر کن..."; zT=Date.now()+1000+Math.random()*2500; setTimeout(function(){ if(zState==="wait"){ zState="go"; z.className="zone go"; z.textContent="الان بزن!"; zGo=Date.now(); } }, zT-Date.now()); }
+  else if(zState==="wait"){ zState="idle"; z.className="zone"; z.textContent="زود بود! دوباره لمس کن"; }
+  else if(zState==="go"){ var ms=Date.now()-zGo; zState="idle"; z.className="zone"; z.textContent="برای شروع دوباره لمس کن"; zm.textContent="سرعتت: "+fa(ms)+" میلی‌ثانیه ⚡"; }
+}
+var zGo=0;
+</script>
+</body>
+</html>
